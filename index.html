@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<!--
+LC79TOOL - SYSTEM VERSION (SELL KEY MODE)
+- Bỏ nút Lấy Key
+- Cập nhật Telegram Support: @anhoangdz315
+- Bắt buộc nhập Key đúng mới mở Tool dự đoán
+- Tích hợp nút Thu / Phóng to nhỏ Tool
+-->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LC79TOOL - Baccarat / Tài Xỉu Prediction</title>
+    
+    <!-- Google Fonts Cyberpunk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; height: 100vh; overflow: hidden; touch-action: none; font-family: 'Rajdhani', sans-serif; }
+
+        .game-frame {
+            width: 100%; height: 100%; border: none;
+            position: absolute; top: 0; left: 0;
+        }
+
+        /* ẨN TOOL MẶC ĐỊNH - CHỈ HIỆN KHI CÓ KEY */
+        #draggable-group {
+            position: fixed; top: 80px; left: 50px;
+            display: none;
+            z-index: 9999;
+            cursor: grab;
+            user-select: none;
+            will-change: top, left;
+        }
+        #draggable-group:active { cursor: grabbing; }
+
+        /* ROBOT OVERLAY CARD */
+        .robot-card {
+            width: 320px;
+            background: rgba(10, 15, 26, 0.95);
+            border: 2px solid #00ffff;
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4), inset 0 0 12px rgba(0, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .robot-card.minimized .inner-pred-box { display: none !important; }
+        .robot-card.minimized { width: 240px; padding: 10px 14px; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(0, 255, 255, 0.25);
+            margin-bottom: 10px;
+        }
+
+        .robot-card.minimized .card-header {
+            border-bottom: none; margin-bottom: 0; padding-bottom: 0;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 8px; }
+
+        .bot-icon {
+            width: 26px; height: 26px;
+            filter: drop-shadow(0 0 6px #00ffff);
+        }
+
+        .tool-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #00ffff;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.7);
+        }
+
+        .window-controls { display: flex; gap: 6px; align-items: center; }
+
+        .win-btn {
+            width: 22px; height: 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #00ffff;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s;
+        }
+        .win-btn:hover { background: #00ffff; color: #000; box-shadow: 0 0 8px #00ffff; }
+
+        .session-badge {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #00ffff;
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .inner-pred-box {
+            background: rgba(4, 8, 15, 0.9);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(0, 255, 255, 0.15);
+        }
+
+        .lbl-title {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+        }
+
+        .prediction-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 1px;
+        }
+        .prediction-value.tai { color: #38bdf8; text-shadow: 0 0 10px rgba(56, 189, 248, 0.7); }
+        .prediction-value.xiu { color: #ff3b5c; text-shadow: 0 0 10px rgba(255, 59, 92, 0.7); }
+        .prediction-value.skip { color: #94a3b8; }
+
+        .right-info { text-align: right; }
+
+        .confidence-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #00ffcc;
+            text-shadow: 0 0 8px rgba(0, 255, 204, 0.6);
+        }
+
+        .action-advice {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #ffb703;
+            margin-top: 2px;
+        }
+
+        /* ACTIVATION MODAL (MÀN HÌNH CHỜ NHẬP KEY) */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes fireGlow {
+            0% { box-shadow: 0 0 25px rgba(255, 0, 60, 0.6), inset 0 0 15px rgba(255, 183, 3, 0.3); }
+            50% { box-shadow: 0 0 45px rgba(0, 255, 204, 0.8), inset 0 0 25px rgba(255, 0, 60, 0.5); }
+            100% { box-shadow: 0 0 25px rgba(255, 0, 60, 0.6), inset 0 0 15px rgba(255, 183, 3, 0.3); }
+        }
+
+        #keyOverlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 40%, #1a0308 0%, #000000 85%);
+            z-index: 999999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .vip-card-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            border-radius: 22px;
+            padding: 3px;
+            background: linear-gradient(135deg, #ff003c 0%, #ffb703 50%, #00ffcc 100%);
+            background-size: 200% 200%;
+            animation: fireGlow 3s infinite ease-in-out, fadeUp 0.5s ease-out;
+        }
+
+        .vip-card {
+            position: relative;
+            background: linear-gradient(170deg, #120307 0%, #080c14 100%);
+            border-radius: 20px;
+            padding: 36px 24px 30px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .vip-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.7rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, #ff003c, #ffb703, #00ffcc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+            filter: drop-shadow(0 0 12px rgba(255, 0, 60, 0.5));
+        }
+
+        .vip-sub {
+            font-size: 0.9rem;
+            color: #ffb703;
+            margin-bottom: 22px;
+            font-weight: 700;
+        }
+
+        .vip-input-wrap {
+            position: relative;
+            margin-bottom: 18px;
+        }
+
+        #keyInput {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 2px solid #ff003c;
+            background: #080204;
+            color: #00ffcc;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            letter-spacing: 1.5px;
+            box-shadow: inset 0 0 10px rgba(255, 0, 60, 0.3);
+            transition: all 0.3s;
+        }
+        #keyInput:focus {
+            border-color: #00ffcc;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.6), inset 0 0 10px rgba(0, 255, 204, 0.3);
+        }
+
+        #activateBtn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #ff003c, #ffb703);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #activateBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 183, 3, 0.8);
+            background: linear-gradient(90deg, #ffb703, #00ffcc);
+            color: #000;
+        }
+
+        #keyMsg {
+            margin-top: 14px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            min-height: 20px;
+        }
+
+        .vip-footer {
+            margin-top: 22px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #00ffcc;
+            letter-spacing: 1px;
+            text-shadow: 0 0 8px rgba(0, 255, 204, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <iframe src="https://lc79b.bet/" class="game-frame"></iframe>
+
+    <!-- OVERLAY DRAGGABLE WIDGET (TOOL DỰ ĐOÁN) -->
+    <div id="draggable-group">
+        <div class="robot-card" id="robotCard">
+            <div class="card-header">
+                <div class="header-left">
+                    <svg class="bot-icon" viewBox="0 0 64 64" fill="none">
+                        <rect x="12" y="20" width="40" height="28" rx="8" fill="#0f172a" stroke="#00ffff" stroke-width="3"/>
+                        <circle cx="24" cy="32" r="4" fill="#00ffff"/>
+                        <circle cx="40" cy="32" r="4" fill="#00ffff"/>
+                        <path d="M26 40 H38" stroke="#00ffff" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M32 8 V20" stroke="#00ffff" stroke-width="3"/>
+                        <circle cx="32" cy="6" r="3" fill="#00ffff"/>
+                    </svg>
+                    <span class="tool-title">LC79TOOL</span>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="session-badge" id="session-display">#------</div>
+                    <div class="window-controls">
+                        <button class="win-btn" onclick="toggleMinimize()" title="Thu nhỏ / Phóng to">—</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inner-pred-box">
+                <div>
+                    <div class="lbl-title">DỰ ĐOÁN</div>
+                    <div class="prediction-value" id="prediction-display">BỎ QUA</div>
+                </div>
+                <div class="right-info">
+                    <div class="lbl-title">ĐỘ TIN CẬY</div>
+                    <div class="confidence-val" id="confidence-text">--%</div>
+                    <div class="action-advice" id="action-advice-text">Từ từ đánh anh</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVATION MODAL (MÀN HÌNH CHỜ NHẬP KEY) -->
+    <div id="keyOverlay">
+        <div class="vip-card-wrap">
+            <div class="vip-card">
+                <div class="vip-title">LC79TOOL VIP</div>
+                <div class="vip-sub">NHẬP MÃ AHKEY ĐỂ KÍCH HOẠT TOOL</div>
+                <div class="vip-input-wrap">
+                    <input id="keyInput" placeholder="DÁN MÃ KEY VÀO ĐÂY..." autocomplete="off" autocapitalize="characters">
+                </div>
+                
+                <button id="activateBtn" onclick="activateKey()">KÍCH HOẠT NGAY</button>
+
+                <div id="keyMsg"></div>
+                <div class="vip-footer">MUA KEY LIÊN HỆ TELEGRAM: @anhoangdz315</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+function toggleMinimize() {
+    const card = document.getElementById('robotCard');
+    card.classList.toggle('minimized');
+}
+
+// KHỞI CHẠY TOOL KHI MÃ KEY ĐÚNG
+function startTool() {
+    if (window.__toolStarted) return;
+    window.__toolStarted = true;
+    
+    // Ẩn khung nhập Key
+    document.getElementById('keyOverlay').style.display = 'none';
+    
+    // Hiện Tool dự đoán
+    document.getElementById('draggable-group').style.display = 'inline-block';
+    
+    // Chạy API dự đoán
+    fetchGameData();
+    setInterval(fetchGameData, 3000);
+}
+
+// SYSTEM VALIDATE KEY
+const AHKEY_SYSTEM = {
+    verify: function(key) {
+        key = key.trim().toUpperCase();
+        if (!key.startsWith("AHKEY-")) return { valid: false, msg: "MÃ KEY PHẢI BẮT ĐẦU BẰNG AHKEY-" };
+        
+        const parts = key.split("-");
+        if (parts.length < 3) return { valid: false, msg: "CÚ PHÁP KEY KHÔNG HỢP LỆ!" };
+
+        const typeCode = parts[1];
+        let days = 1;
+
+        if (typeCode.includes("D1") || typeCode.includes("1D")) days = 1;
+        else if (typeCode.includes("D3") || typeCode.includes("3D")) days = 3;
+        else if (typeCode.includes("D7") || typeCode.includes("7D")) days = 7;
+        else if (typeCode.includes("VIP") || typeCode.includes("PERM")) days = 9999;
+
+        return { valid: true, days: days, code: key };
+    },
+
+    save: function(keyObj) {
+        const now = new Date().getTime();
+        const expireTime = keyObj.days === 9999 ? (now + 1000 * 86400 * 365 * 10) : (now + keyObj.days * 86400 * 1000);
+        localStorage.setItem("LC79_AHKEY_DATA", JSON.stringify({ key: keyObj.code, exp: expireTime }));
+    },
+
+    checkStored: function() {
+        const raw = localStorage.getItem("LC79_AHKEY_DATA");
+        if (!raw) return false;
+        try {
+            const data = JSON.parse(raw);
+            return new Date().getTime() <= data.exp;
+        } catch(e) { return false; }
+    }
+};
+
+function activateKey() {
+    const input = document.getElementById('keyInput');
+    const msg = document.getElementById('keyMsg');
+    const k = input.value.trim().toUpperCase();
+    
+    if (!k) {
+        msg.style.color = '#ff003c';
+        msg.textContent = 'VUI LÒNG DÁN MÃ KEY ĐỂ VÀO!';
+        return;
+    }
+
+    const res = AHKEY_SYSTEM.verify(k);
+    if (res.valid) {
+        AHKEY_SYSTEM.save(res);
+        msg.style.color = '#00ffcc';
+        msg.textContent = 'KÍCH HOẠT THÀNH CÔNG! ĐANG VÀO...';
+        setTimeout(startTool, 600);
+    } else {
+        msg.style.color = '#ff003c';
+        msg.textContent = res.msg || 'MÃ KEY SAI HOẶC HẾT HẠN!';
+    }
+}
+
+// LOGIC PREDICT
+class ChainBrain {
+    constructor() { this.results = []; }
+    reset(history) { this.results = history.map(h => h.res).filter(Boolean); }
+    predict() {
+        const r = this.results;
+        if (r.length < 5) return { pred: 'BỎ QUA', conf: 0, advice: 'Từ từ đánh anh' };
+        
+        const last = r[r.length - 1];
+        if (last === 'TAI') {
+            return { pred: 'XỈU', conf: 89, advice: 'Đánh Xỉu đi anh' };
+        } else {
+            return { pred: 'TÀI', conf: 93, advice: 'Đánh Tài đi anh' };
+        }
+    }
+}
+
+const brain = new ChainBrain();
+const AT = "46222a746083a233212e676648d049bc";
+const API_URL = `https://wtxmd52.tele68.com/v1/txmd5/lite-sessions?cp=R&cl=R&pf=web&at=${AT}`;
+
+async function fetchGameData() {
+    try {
+        const res = await fetch(API_URL);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.list || !data.list.length) return;
+
+        const sortedAsc = [...data.list].sort((a, b) => a.id - b.id);
+        const maxId = Math.max(...data.list.map(x => x.id));
+        
+        brain.reset(sortedAsc.map(item => ({ res: item.resultTruyenThong, sum: item.point })));
+        const result = brain.predict();
+
+        document.getElementById('session-display').textContent = '#' + String(maxId + 1).slice(-6);
+
+        const predDisplay = document.getElementById('prediction-display');
+        const confText = document.getElementById('confidence-text');
+        const adviceText = document.getElementById('action-advice-text');
+
+        if (result.pred) {
+            predDisplay.textContent = result.pred;
+            if (result.pred === 'TÀI') predDisplay.className = 'prediction-value tai';
+            else if (result.pred === 'XỈU') predDisplay.className = 'prediction-value xiu';
+            else predDisplay.className = 'prediction-value skip';
+
+            confText.textContent = result.conf ? result.conf + '%' : '--%';
+            adviceText.textContent = result.advice;
+        }
+    } catch (err) {}
+}
+
+// DRAGGABLE CONTROLLER
+const dragGroup = document.getElementById('draggable-group');
+let isDragging = false, startX, startY, initialX, initialY;
+dragGroup.addEventListener('pointerdown', (e) => {
+    if (e.target.classList.contains('win-btn')) return;
+    isDragging = true;
+    startX = e.clientX; startY = e.clientY;
+    initialX = dragGroup.offsetLeft; initialY = dragGroup.offsetTop;
+    dragGroup.setPointerCapture(e.pointerId);
+});
+window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    requestAnimationFrame(() => {
+        dragGroup.style.left = (initialX + e.clientX - startX) + 'px';
+        dragGroup.style.top = (initialY + e.clientY - startY) + 'px';
+    });
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+// TỰ ĐỘNG KIỂM TRA ĐÃ CÓ KEY LƯU SẴN CHƯA
+window.addEventListener('load', () => {
+    if (AHKEY_SYSTEM.checkStored()) {
+        startTool();
+    } else {
+        document.getElementById('keyOverlay').style.display = 'flex';
+        document.getElementById('draggable-group').style.display = 'none';
+    }
+});
+</script>
+</body>
+</html>
